@@ -23,6 +23,7 @@ from music_assistant.helpers.throttle_retry import (
     throttle_with_retries,
 )
 from music_assistant.models.metadata_provider import MetadataProvider
+from music_assistant.providers.lrclib.lyricsfile import parse_lyricsfile
 
 if TYPE_CHECKING:
     from music_assistant_models.config_entries import ProviderConfig
@@ -82,7 +83,7 @@ class LrclibProvider(MetadataProvider):
 
     async def get_track_metadata(self, track: Track) -> MediaItemMetadata | None:
         """Retrieve synchronized lyrics for a track."""
-        if track.metadata and track.metadata.lrc_lyrics:
+        if track.metadata and track.metadata.word_lyrics:
             self.logger.debug(
                 "Synchronized lyrics already exist for %s, skipping LRCLIB lookup for this track.",
                 track.name,
@@ -119,12 +120,13 @@ class LrclibProvider(MetadataProvider):
         self.logger.debug("Searching lyrics (sync-ed preferred) with params: %s", search_params)
 
         if data := await self._get_data(**search_params):
-            synced_lyrics = data.get("syncedLyrics")
-
-            if synced_lyrics:
-                metadata = MediaItemMetadata()
+            metadata = MediaItemMetadata()
+            if synced_lyrics := data.get("syncedLyrics"):
                 metadata.lrc_lyrics = synced_lyrics
-
+            if data.get("hasWordSync") and (lyricsfile := data.get("lyricsfile")):
+                if word_lyrics := parse_lyricsfile(lyricsfile):
+                    metadata.word_lyrics = [word_lyrics]
+            if metadata.lrc_lyrics or metadata.word_lyrics:
                 self.logger.debug("Found synchronized lyrics for %s by %s", track.name, artist_name)
                 return metadata
 

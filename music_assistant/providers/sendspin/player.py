@@ -1556,6 +1556,7 @@ class SendspinPlayer(SendspinBasePlayer):
             PlayerFeature.PLAY_MEDIA,
             PlayerFeature.SET_MEMBERS,
             PlayerFeature.MULTI_DEVICE_DSP,
+            PlayerFeature.ACCURATE_TIME,
         }
         if not provider.server_api.allow_noncompliant_clients:
             # Items played one by one switch format within the stream, which legacy

@@ -3314,7 +3314,10 @@ class LocalFileSystemProvider(MusicProvider):
         if await self._has_path(lrc_path):
             try:
                 raw = await self._read_file(lrc_path)
-                track.metadata.lrc_lyrics = raw.decode("utf-8")
+                lrc_text = raw.decode("utf-8", errors="replace")
+                track.metadata.lrc_lyrics = lrc_text
+                if word_lyrics := lyrics.parse_enhanced_lrc(lrc_text):
+                    track.metadata.word_lyrics = [word_lyrics]
             except Exception as err:  # noqa: BLE001 - lyrics are optional, sources vary
                 self.logger.warning(
                     "Failed to read lyrics file %s: %s",

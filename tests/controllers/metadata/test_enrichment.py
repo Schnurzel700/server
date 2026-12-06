@@ -357,7 +357,12 @@ async def test_forced_track_refresh_looks_up_the_lyrics_again() -> None:
 
     _mass(enrichment).cache.handle_refresh.assert_any_call(True)
     _replaced_lyrics(enrichment).assert_awaited_once_with(
-        "1", {"lyrics": None, "lrc_lyrics": "[00:01.00]fixed"}
+        "1",
+        {
+            "lyrics": None,
+            "lrc_lyrics": "[00:01.00]fixed",
+            "word_lyrics": None,
+        },
     )
     assert (track.metadata.lyrics, track.metadata.lrc_lyrics) == (None, "[00:01.00]fixed")
 
@@ -446,7 +451,12 @@ async def test_forced_track_refresh_takes_the_lyrics_of_the_local_file_first() -
     await enrichment._update_track_metadata(track, force_refresh=True)
 
     _replaced_lyrics(enrichment).assert_awaited_once_with(
-        "1", {"lyrics": "local plain", "lrc_lyrics": None}
+        "1",
+        {
+            "lyrics": "local plain",
+            "lrc_lyrics": None,
+            "word_lyrics": None,
+        },
     )
     lyrics_provider.get_track_metadata.assert_not_awaited()
 

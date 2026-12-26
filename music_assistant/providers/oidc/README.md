@@ -56,8 +56,7 @@ the [webserver README](../../controllers/webserver/README.md)). In short:
 A username never links, and a disabled user is refused. The role mapping counts when the user is
 created; later sign-ins do not change the role. A user who is signed in links a sign-in to their own
 account by starting it with the purpose `link`. The profile of the web app offers that on a direct
-connection to a secure address (https or localhost). Through the remote app it only links a Home
-Assistant account.
+connection, and through the remote app for a sign-in method that can return there.
 
 An entry of `role_mapping` is `group=role`. The role is the name of a role (`Administrator`,
 `User`, or a custom role; case does not matter) or its id; the part after the last `=` is the
@@ -86,23 +85,26 @@ mapping that can not be read turns creating users off.
 6. The last step says whether the sign-in was linked (`finish_linked`, `finish_not_linked`) when
    the user could choose that.
 
-A test signs nobody in and stores nothing. It returns to the address a sign-in from the same browser
-returns to (see Redirect URIs), so that address must be registered as a redirect URI. Over Ingress,
-which offers no sign-in, it returns to the base URL, or to the External URL for an identity provider
-that needs https. The browser has to reach that address.
+A test signs nobody in and stores nothing. It returns to the server itself, also when the setup runs
+in the remote app: to the address that a sign-in which the remote app did not start returns to over
+the same connection (see Redirect URIs). That address must be registered as a redirect URI. Over
+Ingress, which offers no sign-in, it returns to the base URL, or to the External URL for an identity
+provider that needs https. The browser has to reach that address.
 
 ## Redirect URIs
 
-The browser returns to `/auth/callback` on one of two addresses: the External URL for a sign-in
-that started there or over Remote Access, else the base URL. A sign-in that started on any other
-address, such as `http://localhost:8095`, returns to the base URL as well. The identity provider
-only accepts addresses that are registered for the client, so the setup flow lists them all, with
-the address of the remote app for a public issuer. It takes them from the function a sign-in uses
+A sign-in that the remote app starts returns to the app, at
+`https://app.music-assistant.io/auth/callback/`. Any other returns to `/auth/callback` on one of
+two addresses: the External URL for a sign-in that started there or over Remote Access, else the
+base URL. A sign-in that started on any other address, such as `http://localhost:8095`, returns
+to the base URL as well. The identity provider only accepts addresses that are registered for
+the client, so the setup flow lists them all, with the address of the remote app for a public
+issuer. It takes them from the function a sign-in uses
 (`WebserverController.get_auth_callback_base`).
 
 Google only accepts an https address. Its preset needs an https External URL to be set up, and
-every sign-in returns to that one. Without it the sign-in is refused with
-`https_external_url_required`.
+every sign-in that the remote app does not start returns to that one. Without it such a sign-in
+is refused with `https_external_url_required`.
 
 ## What a failed sign-in says
 
@@ -165,8 +167,9 @@ seconds, and a fetch that fails keeps the keys that are there for another 30 sec
 
 - **There is no button for the provider**: look for "is not available to sign in with" in the log.
   It names the address that failed and why.
-- **The identity provider refuses the redirect URI**: register the base URL and the External URL of
-  Music Assistant, each with `/auth/callback` behind it. See Redirect URIs above.
+- **The identity provider refuses the redirect URI**: register every address the setup flow lists
+  (reconfigure shows them again): the base URL and the External URL of Music Assistant, each with
+  `/auth/callback` behind it, and the address of the remote app. See Redirect URIs above.
 - **"The identity provider did not accept the sign-in of Music Assistant"**: look for "refused" in
   the log. `invalid_client` means that the client ID, the secret or the way the client
   authenticates is wrong: a client that was set up without its secret is sent as a public client.
@@ -182,8 +185,7 @@ seconds, and a fetch that fails keeps the keys that are there for another 30 sec
   whether the identity provider sends `email_verified`.
 - **"An administrator account has your email address"**: that administrator has to link the
   sign-in. Sign in to Music Assistant another way as that administrator. Then link the sign-in in
-  your profile, on a secure address (https or localhost), or reconfigure the provider, test the
-  sign-in and link it to your account.
+  your profile, or reconfigure the provider, test the sign-in and link it to your account.
 - **"The Music Assistant account with your email address already belongs to another account"**: the
   user is linked to another account (`sub`) at this identity provider, for example one that was
   deleted and created again there. The log names the user.

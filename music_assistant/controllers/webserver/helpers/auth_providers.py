@@ -410,8 +410,14 @@ class AuthResult:
     access_token: str | None = None
     # the one-time code its client completes a redirect sign-in with (auth/exchange)
     authorization_code: str | None = None
-    # where the client returns to; on a failure only when the client is told the reason there
+    # where the client returns to
     return_url: str | None = None
+    # whether the client completes a redirect sign-in with a one-time code; such a client is
+    # told at its return_url why the sign-in failed
+    uses_one_time_code: bool = False
+    # whether a redirect sign-in was started on the sign-in page of the server, where a failed
+    # one leads back to
+    from_sign_in_page: bool = False
     # the sign-in method id of the provider that completed a redirect sign-in
     provider_id: str | None = None
     # what a redirect sign-in was for; only a login signs a user in
